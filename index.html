@@ -16,8 +16,6 @@
         .copy-badge { position: absolute; top: 5px; right: 10px; font-size: 0.7em; color: #95a5a6; text-transform: uppercase; }
 
         .info-a2 { margin-top: 12px; font-size: 0.85em; color: #666; background: #fff9db; padding: 10px; border-radius: 4px; border-left: 4px solid #f1c40f; }
-        
-        .aviso-arredondamento { display: none; margin-top: 10px; font-size: 0.85em; color: #856404; background: #ffeeba; padding: 10px; border-radius: 4px; border-left: 4px solid #e67e22; }
 
         .step-box { display: none; margin-top: 15px; padding: 15px; background: #f1f3f5; border-radius: 8px; border: 1px solid #dee2e6; font-size: 0.9em; }
         .step-box h4 { margin: 0 0 8px 0; font-size: 0.95em; color: #343a40; }
@@ -26,6 +24,7 @@
 
         .test-zone { background: #e3f2fd; border: 2px solid #bbdefb; padding: 20px; border-radius: 8px; }
         .nota-final { font-size: 2.5em; font-weight: bold; color: #1976d2; text-align: center; display: block; }
+        .nota-erro { font-size: 1.5em; color: #d63031; }
     </style>
 </head>
 <body>
@@ -33,7 +32,7 @@
 <div class="card">
     <h2>1. Parâmetros</h2>
     <label>Maior Pontuação (x) → Nota 10</label>
-    <input type="number" step="any" id="x" placeholder="Ex: 100" oninput="atualizarTudo()">
+    <input type="number" step="any" id="x" placeholder="Ex: 150" oninput="atualizarTudo()">
 
     <label>Menor Pontuação (y) → Nota 7</label>
     <input type="number" step="any" id="y" placeholder="Ex: 40" oninput="atualizarTudo()">
@@ -44,17 +43,13 @@
         <span id="resultado-excel">=Aguardando valores...</span>
     </div>
 
-    <div id="aviso-arred" class="aviso-arredondamento">
-        ⚠️ <strong>Aviso de arredondamento:</strong> A divisão gerou uma dízima e o fator foi arredondado para 4 casas decimais. Para garantir que a maior nota não passe de 10 nem a menor fique abaixo de 7 por conta desse arredondamento, a fórmula já inclui uma trava automática (<code>MÍNIMO</code> e <code>MÁXIMO</code>).
-    </div>
-
     <div id="passo-a-passo" class="step-box">
         <h4>📐 Passo a passo do cálculo:</h4>
         <ul id="lista-passos"></ul>
     </div>
 
     <div class="info-a2">
-        <strong>Nota sobre o "A2":</strong> Na fórmula acima, <code>A2</code> refere-se à célula que contém a pontuação original do candidato. Se a sua primeira nota estiver em outra coluna (ex: B3), basta substituir esse trecho após colar no Excel.
+        <strong>Nota sobre o "A2" e os limites:</strong> Substitua <code>A2</code> pela célula da pontuação original na sua planilha. Caso alguma célula contenha valor menor que o mínimo ou maior que o máximo, o Excel exibirá <strong>"FORA DO LIMITE"</strong>.
     </div>
 </div>
 
@@ -79,7 +74,6 @@ function atualizarTudo() {
     
     const resExcel = document.getElementById('resultado-excel');
     const resSimulado = document.getElementById('nota-simulada');
-    const avisoArred = document.getElementById('aviso-arred');
     const passoBox = document.getElementById('passo-a-passo');
     const listaPassos = document.getElementById('lista-passos');
 
@@ -87,37 +81,49 @@ function atualizarTudo() {
         const diff = parseFloat((x - y).toFixed(4));
         const fatorExato = 3 / (x - y);
         
+        const xStr = formatarVirgula(x);
         const yStr = formatarVirgula(y);
         const diffStr = formatarVirgula(diff);
 
-        // A divisão (3/diff) vai direto para o Excel, evitando perda de precisão
-        resExcel.innerText = `=MÍNIMO(10; MÁXIMO(7; 7+(A2-${yStr})*(3/${diffStr})))`;
-
-        // Como não há mais corte de casas decimais, o aviso não é mais necessário
-        avisoArred.style.display = 'none';
+        // Verifica se A2 está fora do intervalo [y, x] antes de calcular
+        resExcel.innerText = `=SE(OU(A2<${yStr}; A2>${xStr}); "FORA DO LIMITE"; 7+(A2-${yStr})*(3/${diffStr}))`;
 
         // Monta o passo a passo
         passoBox.style.display = 'block';
         listaPassos.innerHTML = `
-            <li><strong>Amplitude das pontuações:</strong> ${formatarVirgula(x)} (máx) − ${yStr} (mín) = <strong>${diffStr} pontos</strong>.</li>
+            <li><strong>Validação de limites:</strong> Se a pontuação for menor que <strong>${yStr}</strong> ou maior que <strong>${xStr}</strong>, exibe <code>FORA DO LIMITE</code>.</li>
+            <li><strong>Amplitude das pontuações:</strong> ${xStr} (máx) − ${yStr} (mín) = <strong>${diffStr} pontos</strong>.</li>
             <li><strong>Amplitude das notas:</strong> 10 − 7 = <strong>3 pontos</strong> de variação.</li>
             <li><strong>Peso de cada ponto:</strong> 3 ÷ ${diffStr} (aprox. <strong>${formatarVirgula(parseFloat(fatorExato.toFixed(4)))}</strong>).</li>
-            <li><strong>Equação base:</strong> Soma-se a nota mínima (7) ao excedente de pontos acima de ${yStr}, multiplicado pela fração exata <code>(3/${diffStr})</code>.</li>
+            <li><strong>Equação base:</strong> Soma-se 7 ao excedente acima de ${yStr}, multiplicado pela fração exata <code>(3/${diffStr})</code>.</li>
         `;
 
-        // Atualiza a Zona de Testes usando o fator exato
+        // Atualiza a Zona de Testes com a mesma validação
+        resSimulado.classList.remove('nota-erro');
         if (!isNaN(pTeste)) {
-            let nota = 7 + (pTeste - y) * fatorExato;
-            nota = Math.max(7, Math.min(10, nota));
-            resSimulado.innerText = nota.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (pTeste < y || pTeste > x) {
+                resSimulado.innerText = "FORA DO LIMITE";
+                resSimulado.classList.add('nota-erro');
+            } else {
+                const nota = 7 + (pTeste - y) * fatorExato;
+                resSimulado.innerText = nota.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
         } else {
             resSimulado.innerText = "-";
         }
     } else {
         resExcel.innerText = "=Insira X e Y válidos (X maior que Y)";
         resSimulado.innerText = "-";
-        avisoArred.style.display = 'none';
+        resSimulado.classList.remove('nota-erro');
         passoBox.style.display = 'none';
+    }
+}
+
+function copiarFormula() {
+    const texto = document.getElementById('resultado-excel').innerText;
+    if (texto.startsWith('=SE')) {
+        navigator.clipboard.writeText(texto);
+        alert("Fórmula copiada!");
     }
 }
 </script>
