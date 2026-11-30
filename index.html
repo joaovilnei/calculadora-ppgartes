@@ -15,7 +15,7 @@
         .formula-container:hover { background: #353b48; }
         .copy-badge { position: absolute; top: 5px; right: 10px; font-size: 0.7em; color: #95a5a6; text-transform: uppercase; }
 
-        .info-a2 { margin-top: 12px; font-size: 0.85em; color: #666; background: #fff9db; padding: 10px; border-radius: 4px; border-left: 4px solid #f1c40f; }
+        .info-c2 { margin-top: 12px; font-size: 0.85em; color: #666; background: #fff9db; padding: 10px; border-radius: 4px; border-left: 4px solid #f1c40f; }
 
         .step-box { display: none; margin-top: 15px; padding: 15px; background: #f1f3f5; border-radius: 8px; border: 1px solid #dee2e6; font-size: 0.9em; }
         .step-box h4 { margin: 0 0 8px 0; font-size: 0.95em; color: #343a40; }
@@ -48,8 +48,8 @@
         <ul id="lista-passos"></ul>
     </div>
 
-    <div class="info-a2">
-        <strong>Nota sobre o "A2" e os limites:</strong> Substitua <code>A2</code> pela célula da pontuação original na sua planilha. Caso alguma célula contenha valor menor que o mínimo ou maior que o máximo, o Excel exibirá <strong>"FORA DO LIMITE"</strong>.
+    <div class="info-c2">
+        <strong>Instruções de uso na planilha:</strong> Cole a fórmula na primeira célula da coluna de nota (normalmente <code>D2</code>) e arraste para as demais linhas. Na fórmula, <code>C2</code> representa a célula da pontuação original (considerando a estrutura padrão: Coluna A = Matrícula, Coluna B = Nome, Coluna C = Pontuação, Coluna D = Nota). Caso alguma pontuação esteja fora dos limites configurados, o Excel exibirá <strong>"FORA DO LIMITE"</strong>.
     </div>
 </div>
 
@@ -85,20 +85,20 @@ function atualizarTudo() {
         const yStr = formatarVirgula(y);
         const diffStr = formatarVirgula(diff);
 
-        // Verifica se A2 está fora do intervalo [y, x] antes de calcular
-        resExcel.innerText = `=SE(OU(A2<${yStr}; A2>${xStr}); "FORA DO LIMITE"; 7+(A2-${yStr})*(3/${diffStr}))`;
+        // Referência alterada para C2
+        resExcel.innerText = `=SE(OU(C2<${yStr}; C2>${xStr}); "FORA DO LIMITE"; 7+(C2-${yStr})*(3/${diffStr}))`;
 
         // Monta o passo a passo
         passoBox.style.display = 'block';
         listaPassos.innerHTML = `
-            <li><strong>Validação de limites:</strong> Se a pontuação for menor que <strong>${yStr}</strong> ou maior que <strong>${xStr}</strong>, exibe <code>FORA DO LIMITE</code>.</li>
+            <li><strong>Validação de limites:</strong> Se a pontuação em <code>C2</code> for menor que <strong>${yStr}</strong> ou maior que <strong>${xStr}</strong>, exibe <code>FORA DO LIMITE</code>.</li>
             <li><strong>Amplitude das pontuações:</strong> ${xStr} (máx) − ${yStr} (mín) = <strong>${diffStr} pontos</strong>.</li>
             <li><strong>Amplitude das notas:</strong> 10 − 7 = <strong>3 pontos</strong> de variação.</li>
             <li><strong>Peso de cada ponto:</strong> 3 ÷ ${diffStr} (aprox. <strong>${formatarVirgula(parseFloat(fatorExato.toFixed(4)))}</strong>).</li>
             <li><strong>Equação base:</strong> Soma-se 7 ao excedente acima de ${yStr}, multiplicado pela fração exata <code>(3/${diffStr})</code>.</li>
         `;
 
-        // Atualiza a Zona de Testes com a mesma validação
+        // Atualiza a Zona de Testes
         resSimulado.classList.remove('nota-erro');
         if (!isNaN(pTeste)) {
             if (pTeste < y || pTeste > x) {
