@@ -84,38 +84,30 @@ function atualizarTudo() {
     const listaPassos = document.getElementById('lista-passos');
 
     if (!isNaN(x) && !isNaN(y) && x > y) {
-        const diff = x - y;
-        const fatorExato = 3 / diff;
-        const fatorArredondado = parseFloat(fatorExato.toFixed(4));
-        
-        // Verifica se houve necessidade de arredondamento
-        const houveArredondamento = Math.abs(fatorExato - fatorArredondado) > 0.0000001;
+        const diff = parseFloat((x - y).toFixed(4));
+        const fatorExato = 3 / (x - y);
         
         const yStr = formatarVirgula(y);
-        const fatorStr = formatarVirgula(fatorArredondado);
+        const diffStr = formatarVirgula(diff);
 
-        // Fórmula com trava de limites (7 a 10) e separadores em PT-BR (ponto e vírgula / vírgula)
-        resExcel.innerText = `=MÍNIMO(10; MÁXIMO(7; 7+(A2-${yStr})*${fatorStr}))`;
+        // A divisão (3/diff) vai direto para o Excel, evitando perda de precisão
+        resExcel.innerText = `=MÍNIMO(10; MÁXIMO(7; 7+(A2-${yStr})*(3/${diffStr})))`;
 
-        // Exibe ou oculta o aviso de arredondamento
-        if (houveArredondamento) {
-            avisoArred.style.display = 'block';
-        } else {
-            avisoArred.style.display = 'none';
-        }
+        // Como não há mais corte de casas decimais, o aviso não é mais necessário
+        avisoArred.style.display = 'none';
 
-        // Monta o passo a passo dinâmico
+        // Monta o passo a passo
         passoBox.style.display = 'block';
         listaPassos.innerHTML = `
-            <li><strong>Amplitude das pontuações:</strong> ${formatarVirgula(x)} (máx) − ${yStr} (mín) = <strong>${formatarVirgula(parseFloat(diff.toFixed(4)))} pontos</strong>.</li>
+            <li><strong>Amplitude das pontuações:</strong> ${formatarVirgula(x)} (máx) − ${yStr} (mín) = <strong>${diffStr} pontos</strong>.</li>
             <li><strong>Amplitude das notas:</strong> 10 − 7 = <strong>3 pontos</strong> de variação.</li>
-            <li><strong>Peso de cada ponto:</strong> 3 ÷ ${formatarVirgula(parseFloat(diff.toFixed(4)))} = <strong>${fatorStr}</strong>${houveArredondamento ? ' (valor arredondado)' : ''}.</li>
-            <li><strong>Equação base:</strong> Soma-se a nota mínima (7) ao excedente de pontos acima de ${yStr}, multiplicado por ${fatorStr}.</li>
+            <li><strong>Peso de cada ponto:</strong> 3 ÷ ${diffStr} (aprox. <strong>${formatarVirgula(parseFloat(fatorExato.toFixed(4)))}</strong>).</li>
+            <li><strong>Equação base:</strong> Soma-se a nota mínima (7) ao excedente de pontos acima de ${yStr}, multiplicado pela fração exata <code>(3/${diffStr})</code>.</li>
         `;
 
-        // Atualiza a Zona de Testes
+        // Atualiza a Zona de Testes usando o fator exato
         if (!isNaN(pTeste)) {
-            let nota = 7 + (pTeste - y) * fatorArredondado;
+            let nota = 7 + (pTeste - y) * fatorExato;
             nota = Math.max(7, Math.min(10, nota));
             resSimulado.innerText = nota.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         } else {
@@ -126,14 +118,6 @@ function atualizarTudo() {
         resSimulado.innerText = "-";
         avisoArred.style.display = 'none';
         passoBox.style.display = 'none';
-    }
-}
-
-function copiarFormula() {
-    const texto = document.getElementById('resultado-excel').innerText;
-    if (texto.startsWith('=MÍNIMO')) {
-        navigator.clipboard.writeText(texto);
-        alert("Fórmula copiada!");
     }
 }
 </script>
